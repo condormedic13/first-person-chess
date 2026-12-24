@@ -126,10 +126,10 @@ addEventListener('blur', () => { Input.reset(); if (G.on && !G.paused && !G.over
 
 function showPads() {
   const p = $('pads'); p.hidden = !Input.touch; if (p.hidden) return;
-  const kind = Shooter.active ? 'gun' + (Shooter.me && Shooter.me.g.zoom ? 'z' : '') : G.R.move === 'drive' ? 'drive' + G.R.board : 'walk'; if (p.dataset.k === kind) return; p.dataset.k = kind;
-  const B = { gun: [['Fire', 'fire', 20, 150, 88], ['Jump', 'jump', 124, 114], ['Reload', 'reload', 20, 80]], drive: [['Brake', 'brake', 20, 262, 88], ['Next', 'next', 20, 200], ['Prev', 'prev', 92, 200]], walk: [['Next', 'next', 20, 200], ['Prev', 'prev', 92, 200]] };
+  const kind = Shooter.active ? 'gun' : G.R.move === 'drive' ? 'drive' + G.R.board : 'walk'; if (p.dataset.k === kind) return; p.dataset.k = kind;
+  const B = { gun: [['Fire', 'fire', 20, 150, 88], ['Jump', 'jump', 124, 114], ['Reload', 'reload', 20, 80], ['Aim', 'zoom', 124, 178]], drive: [['Brake', 'brake', 20, 262, 88], ['Next', 'next', 20, 200], ['Prev', 'prev', 92, 200]], walk: [['Next', 'next', 20, 200], ['Prev', 'prev', 92, 200]] };
   const L = [...B[kind.startsWith('gun') ? 'gun' : kind.startsWith('drive') ? 'drive' : 'walk']];
-  if (kind === 'gunz') L.push(['Scope', 'zoom', 124, 178]); if (kind === 'drive3d') L.push(['Up', 'up', 120, 330], ['Down', 'dn', 120, 262]);
+  if (kind === 'drive3d') L.push(['Up', 'up', 120, 330], ['Down', 'dn', 120, 262]);
   if (!kind.startsWith('gun') && G.R.map) { const up = kind !== 'drive3d' && G.R.board !== '3d', w = map.offsetWidth + 14, h = map.offsetHeight + 24; for (const b of L) if (up) b[3] += h - 200; else { b[2] += w; b[3] -= 128; } }
   p.innerHTML = L.map(b => `<button data-a="${b[1]}" style="right:${b[2]}px;bottom:${b[3]}px;${b[4] ? `width:${b[4]}px;height:${b[1] === 'fire' ? 88 : 56}px` : ''}">${b[0]}</button>`).join('');
 }
@@ -156,7 +156,7 @@ const HUD = {
       this.set('info', Shooter.opt.war ? `White ${F.filter(x => !x.s).length} left, Black ${F.filter(x => x.s).length} left` : 'Winner keeps the square');
       this.set('name', `${NAME[f.t][0].toUpperCase() + NAME[f.t].slice(1)}, ${f.g.gun}`);
       $('hp').firstChild.style.width = Math.max(0, f.hp / f.max * 100) + '%';
-      this.set('keys', (f.load > 0 ? 'Reloading' : `${f.ammo} of ${f.g.mag} rounds`) + (Input.touch ? '. Drag left to move, right to look' : '. WASD to move, click to fire, Space to jump, R to reload' + (f.g.zoom ? ', right-click to scope' : '')));
+      this.set('keys', (f.load > 0 ? 'Reloading' : `${f.ammo} of ${f.g.mag} rounds`) + (Input.touch ? '. Drag left to move, right to look' : '. WASD to move, click to fire, hold Shift to aim, Space to jump, R to reload'));
       $('keys').style.display = 'block';
       this.set('foe', o ? `${SIDE[o.s]} ${NAME[o.t]}: ${Math.max(0, Math.ceil(o.hp))} health` : '');
       this.spot(null); this.set('aim', this.head > 0 ? 'Headshot' : ''); $('cross').className = this.hit > 0 ? 'hit' : ''; $("cross").hidden = false; return;

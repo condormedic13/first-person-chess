@@ -7,11 +7,12 @@ const GUN = {
   q: { gun: 'machine gun', hp: 140, speed: 9.5, dmg: 9, rate: .075, mag: 40, load: 1.6, spread: .024, range: 12, auto: true },
   k: { gun: 'golden pistol', hp: 160, speed: 7.5, dmg: 48, rate: .55, mag: 6, load: 1.6, spread: .003, range: 15 }
 };
+const AIM = { easy: .34, normal: .22, hard: .12 };   // how far off computer shots can go, in radians; bigger = worse aim
 const Shooter = (() => {
   const CX = 2000, group = new THREE.Group(); group.position.x = CX; scene.add(group); group.visible = false;
   const gunCam = new THREE.Mesh(gunGeo.p[0], gunMat); camera.add(gunCam); gunCam.visible = false; gunCam.scale.setScalar(.62);
   const flash = new THREE.PointLight(0xffc060, 0, 18); camera.add(flash); flash.position.set(.3, -.1, -2);
-  let F = [], boxes = [], rockets = [], half = 24, me = null, opt = null, clock = 0, over = 0, kick = 0, bob = 0, active = false, foe = null;
+  let F = [], boxes = [], rockets = [], half = 24, me = null, opt = null, clock = 0, over = 0, kick = 0, bob = 0, ads = 0, active = false, foe = null;
   const T = V3(), D = V3(), O = V3();
 
   function build(war) {
@@ -114,7 +115,7 @@ const Shooter = (() => {
     f.ammo--; f.cool = g.rate;
     const mine = f === me, o = eye(f), far = mine ? 1 : clamp(1 - f.p.distanceTo(me.p) / 90, .12, .6); Snd.gun(f.t, far);
     const base = aimDir(f.yaw, f.pitch), right = V3(Math.cos(f.yaw), 0, -Math.sin(f.yaw));
-    const tip = f.mesh.gun.tip, muzzle = mine ? V3(.42, -.31, -.95 - tip * .62).applyEuler(new THREE.Euler(f.pitch, f.yaw, 0, 'YXZ')).add(o)
+    const tip = f.mesh.gun.tip, muzzle = mine ? gunCam.position.clone().add(V3(0, .025, -tip * .62)).applyEuler(new THREE.Euler(f.pitch, f.yaw, 0, 'YXZ')).add(o)
       : f.p.clone().addScaledVector(right, .98).add(V3(-Math.sin(f.yaw), 0, -Math.cos(f.yaw)).multiplyScalar(.5 + tip * HELD)).setY(f.p.y + EYE[f.t] * .66);
     if (mine) { kick = 1; flash.intensity = 60; f.pitch += { p: .008, n: .03, b: .035, r: .03, q: .003, k: .03 }[f.t]; }
     if (g.rocket) {
@@ -123,7 +124,7 @@ const Shooter = (() => {
       rockets.push({ m, by: f, v: o.clone().addScaledVector(base, t).sub(muzzle).normalize().multiplyScalar(38), life: 4 }); return;
     }
     for (let i = 0; i < (g.pellets || 1); i++) {
-      const sp = g.spread * (f.zoomed ? .3 : 1), d = base.clone().add(V3(rnd(-sp, sp), rnd(-sp, sp), rnd(-sp, sp))).normalize();
+      const sp = g.spread * (f.zoomed ? .3 : mine ? 1 : 2.4), d = base.clone().add(V3(rnd(-sp, sp), rnd(-sp, sp), rnd(-sp, sp))).normalize();
       let t = Math.min(wall(o, d), 160), hit = null;
       for (const x of F) if (x.s !== f.s) { const h = hitF(x, o, d); if (h < t) { t = h; hit = x; } }
       const end = o.clone().addScaledVector(d, t);
@@ -165,17 +166,18 @@ const Shooter = (() => {
     }
     const t = a.tgt; if (!t) return;
     a.next -= dt;
-    if (a.next <= 0) { a.next = rnd(.5, 1.5); a.strafe = Math.random() < .5 ? -1 : 1; const e = [.075, .042, .02][skill] * (opt.war ? 1.5 : 1); a.ex = rnd(-e, e); a.ey = rnd(-e, e) * .7; a.hop = Math.random() < .25; }
+    if (a.next <= 0) { a.next = rnd(.5, 1.5); a.strafe = Math.random() < .5 ? -1 : 1; const e = AIM[opt.level] * .6; a.ex = rnd(-e, e); a.ey = rnd(-e, e) * .7; a.hop = Math.random() < .25; }
     a.seen = a.los ? a.seen + dt : 0;
     const d = V3(t.p.x - f.p.x, 0, t.p.z - f.p.z), dist = d.length();
     const wy = Math.atan2(-d.x, -d.z) + a.ex, low = f.g.rocket ? .7 : TALL[t.t] * .55, wp = Math.atan2(t.p.y + low - f.p.y - EYE[f.t], dist) + a.ey;
     let dy = ((wy - f.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; const turn = [2.2, 3.6, 6][skill] * dt;
     f.yaw += clamp(dy, -turn, turn); f.pitch += clamp(wp - f.pitch, -turn, turn);
-    let mz = a.los ? clamp((dist - f.g.range) / 4, -.8, 1) : 1, mx = a.strafe * (a.los ? .75 : .25), jump = a.hop && a.los; if (jump) a.hop = false;
+    let mz = a.los ? clamp((dist - Math.max(11, f.g.range)) / 4, -.8, 1) : 1, mx = a.strafe * (a.los ? .75 : .25), jump = a.hop && a.los; if (jump) a.hop = false;
     f.stuck = (f.stuck || 0) - dt;
     if (f.stuck > 0 && !a.los) { mx = a.strafe; mz = .25; if (Math.random() < dt * 2) jump = true; }
     move(f, mx, mz, jump, dt);
-    if (a.los && a.seen > [.8, .45, .2][skill] && Math.abs(dy) < .12 && (f.t !== 'n' || dist < 20)) { shoot(f); if (f.g.rate < .3 && !f.g.auto) f.cool = Math.max(f.cool, .36); if (f.g.auto && Math.random() < .06) f.cool = rnd(.3, .7); }
+    if (a.los && a.seen > [.8, .45, .2][skill] && Math.abs(dy) < .12 && (f.t !== 'n' || dist < 20)) {
+      const y0 = f.yaw, p0 = f.pitch, e = AIM[opt.level]; f.yaw += rnd(-e, e); f.pitch += rnd(-e, e) * .7; shoot(f); f.yaw = y0; f.pitch = p0; if (f.g.rate < .3 && !f.g.auto) f.cool = Math.max(f.cool, .36); if (f.g.auto && Math.random() < .06) f.cool = rnd(.3, .7); }
     if (f.ammo <= 0) reload(f);
   }
   function update(dt) {
@@ -190,8 +192,8 @@ const Shooter = (() => {
       if (f.load > 0 && (f.load -= dt) <= 0) f.ammo = f.g.mag;
     }
     if (me && me.hp > 0) {
-      me.zoomed = !!(me.g.zoom && Input.zoom);
-      const z = me.zoomed ? .3 : 1;
+      me.zoomed = Input.zoom || Input.key('ShiftLeft') || Input.key('ShiftRight');
+      const z = !me.zoomed ? 1 : me.g.zoom ? .3 : .6;
       me.yaw -= Input.dx * z; me.pitch = clamp(me.pitch - Input.dy * z, -1.45, 1.45);
       const [mx, mz] = Input.axes();
       if (go) { move(me, mx, mz, Input.key('Space') || Input.jump, dt); if (Input.fire || Input.key('Enter')) { shoot(me); } if (Input.key('KeyR')) reload(me); }
@@ -210,9 +212,12 @@ const Shooter = (() => {
       if (me.hp <= 0) camera.position.y += (1.6 - over) * 4;
       camera.rotation.set(me.pitch, me.yaw, 0);
       const dip = me.load > 0 ? Math.sin(Math.min(1, me.load / me.g.load) * Math.PI) * .5 : 0;
-      gunCam.position.set(.42 + Math.cos(bob * .5) * .012, -.34 - dip + Math.sin(bob) * .012, -.95 + kick * .16); gunCam.rotation.set(kick * .16 - dip, .03, 0);
-      gunCam.visible = !me.zoomed && me.hp > 0; $('scope').hidden = !me.zoomed;
-      const fov = me.zoomed ? me.g.zoom : 78; if (Math.abs(camera.fov - fov) > .1) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 16); camera.updateProjectionMatrix(); }
+      ads += ((me.zoomed && me.load <= 0 ? 1 : 0) - ads) * Math.min(1, dt * 14); // 1 = gun raised to the eye
+      const sway = .012 * (1 - ads), g = gunCam.geometry; if (!g.boundingBox) g.computeBoundingBox();
+      gunCam.position.set(.42 * (1 - ads) + Math.cos(bob * .5) * sway, -.34 + (.31 - g.boundingBox.max.y * .62) * ads - dip + Math.sin(bob) * sway, -.95 + kick * .16); gunCam.rotation.set(kick * .16 * (1 - ads * .7) - dip, .03 * (1 - ads), 0);
+      const scoped = me.zoomed && !!me.g.zoom;
+      gunCam.visible = !scoped && me.hp > 0; $('scope').hidden = !scoped;
+      const fov = me.zoomed ? me.g.zoom || 50 : 78; if (Math.abs(camera.fov - fov) > .1) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 16); camera.updateProjectionMatrix(); }
     }
   }
   return {
