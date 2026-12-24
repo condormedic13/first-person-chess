@@ -1,5 +1,5 @@
 /* Chess rules and computer opponent. Works on any board W x W x L (L levels = 3D chess).
-   Pieces are never mutated: {id, t:type, s:side, m:has moved}. Side 0 = Ivory, 1 = Red. */
+   Pieces are never mutated: {id, t:type, s:side, m:has moved}. Side 0 = White, 1 = Black. */
 const Engine = (() => {
   const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 5 };
   const CP = { p: 100, n: 310, b: 330, r: 500, q: 900 };
@@ -175,7 +175,7 @@ const Engine = (() => {
   const material = (st, s) => st.b.reduce((n, p) => n + (p && p.s === s ? VAL[p.t] : 0), 0);
   /* null while the game goes on, otherwise {w: winner or -1, why} */
   function result(st, side) {
-    const N = ['Ivory', 'Red'], win = st.R.win, a = count(st, 0), c = count(st, 1);
+    const N = ['White', 'Black'], win = st.R.win, a = count(st, 0), c = count(st, 1);
     if (!a && !c) return { w: -1, why: 'Both armies are gone.' };
     if (!a || !c) return { w: a ? 0 : 1, why: `The ${N[a ? 1 : 0]} army is wiped out.` };
     if (win === 'mate' || win === 'king') {
