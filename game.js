@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 
 /* ---------- modes and rules ---------- */
 const BASE = { move: 'walk', fight: 'plain', board: 'flat', size: 8, tempo: 'turns', win: 'wipe', armyIvory: 'classic', armyRed: 'classic', foe: 'bot', level: 'normal', clock: 30,
-  boom: false, turncoat: false, superKing: false, wildPawns: false, rage: false, shuffle: false, map: true, war: false };
+  boom: false, turncoat: false, superKing: false, wildPawns: false, rage: false, shuffle: false, map: true, war: false, start: 'q' };
 const MODES = [
   ['walk', 'First-person classic', 'Real chess rules, seen through the eyes of your pieces.', { win: 'mate' }],
   ['drive', 'Drive', 'Pieces are cars. Drive to a legal square and ram what you capture.', { move: 'drive', win: 'points' }],
@@ -33,6 +33,8 @@ let mode = 'walk', R = { ...BASE, ...MODES[0][3] };
 $('modes').innerHTML = MODES.map(m => `<button data-m="${m[0]}"><b>${m[1]}</b><span>${m[2]}</span></button>`).join('');
 $('rules').innerHTML = FIELDS.map(([k, l, o]) => `<label>${l}<select id="r-${k}">${o.map(x => `<option value="${x[0]}">${x[1]}</option>`).join('')}</select></label>`).join('')
   + TOGGLES.map(([k, l, d]) => `<label class="tog"><input type="checkbox" id="r-${k}"><span>${l}<small>${d}</small></span></label>`).join('');
+$('startB').innerHTML = [...'pnbrqk'].map(t => `<button data-t="${t}">${NAME[t][0].toUpperCase() + NAME[t].slice(1)}</button>`).join('');
+if (!GUN[R.start]) R.start = 'q';
 const mateOK = r => r.fight === 'plain' && r.tempo === 'turns' && !r.boom && !r.turncoat;
 function showSetup() {
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.m === mode);
@@ -42,9 +44,12 @@ function showSetup() {
     : R.win === 'mate' && !mateOK(R) ? "Checkmate doesn't work with gunfights, explosions, switching sides or extra moves, so this game ends when a king is killed."
     : R.foe === 'friend' && R.tempo === 'real' ? 'With a friend on one screen you take turns, so No turns becomes one move each.'
     : R.foe === 'friend' && R.fight === 'guns' ? 'In gunfights the player making the capture shoots, and the computer defends.' : '';
+  $('start').hidden = !R.war; $('startT').textContent = `Start as the ${NAME[R.start]}, with a ${GUN[R.start].gun}`;
+  for (const b of $('startB').children) b.setAttribute('aria-pressed', b.dataset.t === R.start);
   store.set('setup', { mode, R });
 }
-$('modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; R = { ...BASE, foe: R.foe, level: R.level, map: R.map, ...MODES.find(m => m[0] === mode)[3] }; showSetup(); };
+$('modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; R = { ...BASE, foe: R.foe, level: R.level, map: R.map, start: R.start, ...MODES.find(m => m[0] === mode)[3] }; showSetup(); b.scrollIntoView({ block: 'nearest' }); };
+$('startB').onclick = e => { const b = e.target.closest('button'); if (b) { R.start = b.dataset.t; showSetup(); } };
 $('rules').onchange = e => { const k = e.target.id.slice(2); R[k] = e.target.type === 'checkbox' ? e.target.checked : typeof BASE[k] === 'number' ? +e.target.value : e.target.value; showSetup(); };
 
 /* ---------- input ---------- */
@@ -263,8 +268,9 @@ function newGame(saved) {
   camera.fov = 72; camera.updateProjectionMatrix(); $('menu').hidden = true; $('dlg').hidden = true; $('hud').hidden = false; bigMap(false, true); Input.reset(); Input.free = false; ptr = null; Snd.start(); Input.lock(); canvas.focus({ preventScroll: true });
   if (r.war) {
     const team = a => { const o = [...Engine.BACK[8]]; if (r.shuffle) o.sort(() => Math.random() - .5); return [...Array(8).fill('p'), ...Engine.backRank(8, a, o)]; };
+    const mine = team(r.armyIvory); if (!mine.includes(r.start)) mine[mine.indexOf('p')] = r.start; // armies without the chosen piece trade a pawn for it
     HUD.toast('Wipe out the black army', 2.5);
-    Shooter.start({ war: true, teams: [team(r.armyIvory), team(r.armyRed)], side: 0, level: r.level, end: (w, i) => over({ w, why: w === 0 ? `${i.left} of your pieces made it.` : `${i.left} black pieces were still standing.` }) }); return;
+    Shooter.start({ war: true, teams: [mine, team(r.armyRed)], side: 0, as: r.start, level: r.level, end: (w, i) => over({ w, why: w === 0 ? `${i.left} of your pieces made it.` : `${i.left} black pieces were still standing.` }) }); return;
   }
   G.st = Engine.create(r); if (saved) { Object.assign(G.st, saved.st); G.st.R = r; G.half = saved.half || 0; }
   buildBoard(G.st); rebuild(); lightArea(0, 0, G.st.W * S * .85); G.n = [0, 1].map(s => Engine.count(G.st, s));

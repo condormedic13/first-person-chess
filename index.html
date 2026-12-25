@@ -37,6 +37,11 @@ summary{font-weight:800;font-size:17px;cursor:pointer;padding:10px 0}
 #rules .tog{grid-column:1/-1;display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:start;font-size:15px;min-height:44px;padding:6px 0;cursor:pointer}
 .tog input{width:22px;height:22px;margin:0;accent-color:var(--red)}
 .tog small{display:block;font-weight:400;font-size:14px}
+#start{border-top:2px solid var(--ink);padding:10px 24px 0}#start p{margin:0 0 8px;font-weight:800}
+#start+.foot{border-top:2px solid var(--ink)}#start:not([hidden])+.foot{border-top:0}
+#startB{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#startB button{padding:4px 2px;font-size:14px;border-color:transparent;background:var(--sand)}#startB button:hover{border-color:var(--ink)}
+#startB [aria-pressed=true]{background:var(--teal);color:#fff}
 #credit{font-size:13px;margin:16px 0 4px}#credit a{color:inherit}
 #note{font-size:14px;margin:12px 0 0}
 #hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 1px 3px #1b0a0dcc}
@@ -73,7 +78,7 @@ summary{font-weight:800;font-size:17px;cursor:pointer;padding:10px 0}
 @media(max-width:820px){
  #menu{grid-template-columns:1fr;grid-template-rows:minmax(110px,24%) 1fr}
  .panel{grid-row:2;height:auto;min-height:0}
- .scroller{padding:18px 16px 8px}.foot{padding-inline:16px}
+ .scroller{padding:18px 16px 8px}.foot,#start{padding-inline:16px}
  .panel h1{font-size:34px;margin-bottom:12px}
  #modes button{grid-template-columns:1fr;gap:2px}
 }
@@ -102,6 +107,7 @@ summary{font-weight:800;font-size:17px;cursor:pointer;padding:10px 0}
       <details id="lab"><summary>Change the rules</summary><div id="rules"></div><p id="note"></p></details>
       <p id="credit">Based on “<a href="https://sketchfab.com/3d-models/wooden-chess-set-90151fb0fb294e56b45e52b001a884db">Wooden Chess Set</a>” by <a href="https://sketchfab.com/cmzw">cmzw</a>, <a href="http://creativecommons.org/licenses/by/4.0/">CC-BY-4.0</a>, and “<a href="https://sketchfab.com/3d-models/guns-low-poly-e61b238f8c364c5bbdfe4bab0aaa08a3">Guns Low poly</a>” by <a href="https://sketchfab.com/satendra5286">Satendra Saraswat</a>, <a href="http://creativecommons.org/licenses/by/4.0/">CC-BY-4.0</a>. Both resized and repacked for this game.</p>
     </div>
+    <div id="start" role="group" aria-labelledby="startT" hidden><p id="startT"></p><div id="startB"></div></div>
     <div class="foot"><button class="go" id="play" disabled>Loading…</button><button id="cont" hidden>Continue</button></div>
   </section>
 </div>
