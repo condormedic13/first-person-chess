@@ -76,7 +76,7 @@ const Shooter = (() => {
       spawn(t, s, o.war ? (i % 8 - (n - 1) / 2) * 7 : 0, z);
     }));
     const mine = F.filter(f => f.s === o.side);
-    possess(o.war ? mine.find(f => f.t === 'p') || mine[0] : mine[0]);
+    possess(o.war && mine.find(f => f.t === 'q') || mine[0]);
     Input.fire = false;
   }
   function stop() { active = false; group.visible = false; gunCam.visible = false; flash.intensity = 0; Input.zoom = false; $('scope').hidden = true; for (const f of F) group.remove(f.mesh); F = []; me = null; }
